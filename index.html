@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Last Epoch Flashcards — ENG ↔ CZ (v1.4.1)</title>
+  <meta name="theme-color" content="#000000" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <style>
+    :root{--bg:#000;--card:#0a0a0a;--text:#e8edf2;--muted:#9aa4af;--ring:rgba(139,195,74,.35);--border:#1f2937;}
+    *{box-sizing:border-box} html,body{height:100%}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif;background:#000;color:var(--text)}
+    .wrap{max-width:980px;margin:0 auto;padding:18px}
+    header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    h1{font-size:1.05rem;margin:0}
+    .controls{display:grid;gap:10px;margin:12px 0 16px}
+    .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+    select,button,input{background:#0f0f0f;color:var(--text);border:1px solid #262b36;border-radius:12px;padding:10px 12px;font-size:.95rem}
+    .chk{display:inline-flex;align-items:center;gap:8px;background:#0f0f0f;border:1px solid #262b36;border-radius:12px;padding:8px 12px}
+    select:focus,button:focus,input:focus{outline:none;box-shadow:0 0 0 3px var(--ring)}
+    .card{background:#0a0a0a;border:1px solid var(--border);border-radius:18px;padding:24px;min-height:240px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.55)}
+    .term{font-size:1.9rem;font-weight:800}
+    .sub{margin-top:6px;color:var(--muted);font-size:.95rem}
+    .hint{margin-top:12px;font-size:.95rem;color:#cbd5e1;min-height:1.2em}
+    .nav{display:flex;gap:12px;justify-content:center;margin-top:16px}
+    .nav button{min-width:120px;font-weight:700}
+    .nav .left::before{content:'← ';}
+    .nav .right::after{content:' →';}
+    .progress{height:10px;background:#0d0d0d;border:1px solid #1f2937;border-radius:999px;overflow:hidden;margin-top:14px}
+    .bar{height:100%;background:linear-gradient(90deg,#4caf50,#8bc34a);width:0%}
+    footer{margin:12px 0;color:#9aa4af;font-size:.85rem;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .write{margin-top:14px;display:none;gap:10px;flex-wrap:wrap;justify-content:center}
+    .ok{border-color:#2d4431;background:#152018;color:#b4efb4}
+    .bad{border-color:#4a282a;background:#261416;color:#ff9a9a}
+    .pill{font-size:.8rem;color:#c7d2de;opacity:.8}
+    .hidden{display:none}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Last Epoch — Flashcards (ENG ↔ CZ) <span class="pill">v1.4.1</span></h1>
+      <label class="chk"><input type="checkbox" id="writeToggle"> Write mode</label>
+      <label class="chk"><input type="checkbox" id="dualSkills"> EN + CZ u skillů</label>
+    </header>
+
+    <div class="controls">
+      <div class="row">
+        <label>Kategorie:</label>
+        <select id="category"></select>
+        <label>Režim:</label>
+        <select id="direction">
+          <option value="eng2cz">ENG → CZ</option>
+          <option value="cz2eng">CZ → ENG</option>
+          <option value="mixed">Mixed</option>
+        </select>
+        <button id="shuffle">Shuffle</button>
+      </div>
+      <div class="row" id="subRow" class="hidden">
+        <label id="subLabel" class="hidden"></label>
+        <select id="subSelect" class="hidden"></select>
+      </div>
+    </div>
+
+    <div class="card" id="card" role="button" tabindex="0">
+      <div class="term" id="term">Tap to reveal</div>
+      <div class="sub" id="sub">Klepni pro otočení • Space</div>
+      <div class="hint" id="hint"></div>
+      <div class="write" id="writeBox">
+        <input id="answer" placeholder="Napiš svůj překlad…" style="min-width:260px"/>
+        <button id="check">Zkontrolovat</button>
+        <button id="markOk" class="ok">Správně</button>
+        <button id="markBad" class="bad">Špatně</button>
+      </div>
+      <div class="nav">
+        <button id="prev" class="left">Předchozí</button>
+        <button id="next" class="right">Další</button>
+      </div>
+    </div>
+
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <footer>
+      <div><span id="counter">0/0</span> • <span id="catName">—</span></div>
+    </footer>
+  </div>
+
+<script>
+// ===== Data =====
+const DATA = {
+  'Classes': [
+    ['Sentinel','Strážce'],['Mage','Mág'],['Rogue','Zlodějka'],['Acolyte','Akolytka'],['Primalist','Primalista']
+  ],
+  'Masteries': [
+    ['Paladin','Paladin'],['Void Knight','Rytíř prázdnoty'],['Forge Guard','Strážce kovárny'],
+    ['Sorcerer','Čaroděj'],['Spellblade','Kouzelný šermíř'],['Runemaster','Mistr run'],
+    ['Marksman','Střelkyně'],['Bladedancer','Tanečnice s čepelemi'],['Falconer','Sokolnice'],
+    ['Necromancer','Nekromantka'],['Lich','Lič'],['Warlock','Černokněžník'],
+    ['Beastmaster','Pán zvířat'],['Shaman','Šaman'],['Druid','Druid']
+  ],
+  'Skills (by Class)': {
+    'Sentinel': [['Rive','Seknutí'],['Vengeance','Msta'],['Warpath','Cesta války'],['Lunge','Výpad'],['Smite','Trest'],['Multistrike','Vícenásobný úder']],
+    'Mage': [['Fireball','Ohnivá koule'],['Lightning Blast','Bleskový výboj'],['Glacier','Ledovec'],['Static','Statika'],['Teleport','Teleport']],
+    'Rogue': [['Puncture','Probodnutí'],['Flurry','Záplava úderů'],['Shuriken','Šurikeny'],['Shift','Úskok'],['Smoke Bomb','Kouřová bomba'],['Detonating Arrow','Detonační šíp']],
+    'Acolyte': [['Summon Skeleton','Přivolat kostlivce'],['Rip Blood','Vyrvat krev'],['Bone Curse','Kostěná kletba'],['Transplant','Transplantace'],['Spirit Plague','Mor duší'],['Hungering Souls','Lačná duše']],
+    'Primalist': [['Swipe','Švihnutí'],['Summon Wolf','Přivolat vlka'],['Tornado','Tornádo'],['Fury Leap','Zuřivý skok'],['Tempest Strike','Bouřný úder'],['Earthquake','Zemětřesení']]
+  },
+  'Skills (by Mastery)': {
+    'Paladin': [['Holy Aura','Svatá aura'],['Judgement','Soud']],
+    'Void Knight': [['Erasing Strike','Vymazávající úder'],['Devouring Orb','Požírající orb']],
+    'Forge Guard': [['Ring of Shields','Kruh štítů'],['Manifest Armor','Zjevné brnění']],
+    'Sorcerer': [['Meteor','Meteorit'],['Elemental Nova','Prvotní nova']],
+    'Spellblade': [['Shatter Strike','Drtivý úder']],
+    'Runemaster': [['Runic Invocation','Runové vzývání']],
+    'Marksman': [['Multishot','Mnohočetná střelba'],['Explosive Arrow','Výbušný šíp']],
+    'Bladedancer': [['Shadow Cascade','Stínopád'],['Lethal Mirage','Smrtící přelud']],
+    'Falconer': [['Aerial Assault','Vzdušný útok']],
+    'Necromancer': [['Summon Wraith','Přivolat přízrak'],['Bone Golem','Kostěný golem']],
+    'Lich': [['Reaper Form','Podoba sekače'],['Aura of Decay','Aura rozkladu']],
+    'Warlock': [['Chaos Bolts','Šípy chaosu']],
+    'Beastmaster': [['Summon Bear','Přivolat medvěda']],
+    'Shaman': [['Avalanche','Lavina'],['Storm Totem','Bouřný totem']],
+    'Druid': [['Werebear Form','Podoba medvědodlaka'],['Tornado','Tornádo']]
+  },
+  'Basic Items': [
+    ['Sword','Meč'],['Axe','Sekera'],['Mace','Palice'],['Spear','Kopí'],['Bow','Luk'],
+    ['Wand','Hůlka'],['Scepter','Žezlo'],['Staff','Hůl'],
+    ['Helmet','Přilba'],['Chest Armour','Zbroj'],['Gloves','Rukavice'],['Boots','Boty'],['Belt','Pásek'],
+    ['Amulet','Amulet'],['Ring','Prsten'],['Relic','Relikvie'],['Idol','Idol']
+  ],
+  'Attributes': [
+    ['Strength','Síla'],['Dexterity','Obratnost'],['Intelligence','Inteligence'],['Attunement','Naladění'],['Vitality','Vitalita']
+  ],
+  'Life / Mana / Resists': [
+    ['Health','Životy'],['Mana','Mana'],['Ward','Ochranný štít'],['Health Regeneration','Regenerace životů'],['Mana Regeneration','Regenerace many'],
+    ['Leech','Vysávání'],['Resistance','Odolnost'],['Fire Resistance','Odolnost proti ohni'],['Cold Resistance','Odolnost proti chladu'],
+    ['Lightning Resistance','Odolnost proti bleskům'],['Poison Resistance','Odolnost proti jedu'],['Void Resistance','Odolnost proti prázdnotě'],
+    ['Necrotic Resistance','Odolnost proti nekrotické magii']
+  ],
+  'Damage & Offense': [
+    ['Damage','Poškození'],['Physical Damage','Fyzické poškození'],['Spell Damage','Magické poškození (kouzla)'],
+    ['Melee Damage','Poškození na blízko'],['Bow Damage','Poškození z luku'],['Increased Damage','Zvýšené poškození'],
+    ['Critical Strike Chance','Šance na kritický zásah'],['Critical Strike Multiplier','Násobitel kritického zásahu'],
+    ['Attack Speed','Rychlost útoku'],['Cast Speed','Rychlost sesílání kouzel'],['Damage over Time','Poškození v čase (DoT)']
+  ],
+  'Defense': [
+    ['Armor','Brnění'],['Block Chance','Šance na blok'],['Dodge Rating','Šance na úhyb'],['Endurance','Odolnost (redukce dmg při nízkých HP)'],['Glancing Blow','Částečný zásah (redukované dmg)']
+  ],
+  'Common Item Phrases': [
+    ['Increased','Zvýšené'],['Added','Přidané'],['Reduced','Snížené'],['Chance to','Šance na …'],['On Hit','Při zásahu'],['On Kill','Při zabití'],
+    ['When Hit','Když jsi zasažen'],['While Channeling','Během sesílání (držení kouzla)'],['Mana Efficiency','Efektivita many'],['Cooldown Recovery','Zkrácení doby obnovení']
+  ],
+  'Crafting — Runes': [
+    ['Rune of Shattering','Runa rozbití'],['Rune of Refinement','Runa zušlechtění'],['Rune of Removal','Runa odstranění'],
+    ['Rune of Discovery','Runa objevení'],['Rune of Ascendance','Runa vzestupu'],['Rune of Creation','Runa stvoření']
+  ],
+  'Crafting — Glyphs': [
+    ['Glyph of Hope','Glyf naděje'],['Glyph of Chaos','Glyf chaosu'],['Glyph of Order','Glyf řádu'],['Glyph of Despair','Glyf zoufalství']
+  ],
+  'Crafting — Mechanics': [
+    ['Instability','Nestabilita'],['Fracture','Fraktura'],['Sealed Affix','Zapečetěný afix'],['Affix Shards','Fragmenty afixů'],['Forging Potential','Kovací potenciál']
+  ]
+};
+
+const SKILL_EN_SET = new Set([
+  ...Object.values(DATA['Skills (by Class)']).flat().map(([eng,cz])=>eng),
+  ...Object.values(DATA['Skills (by Mastery)']).flat().map(([eng,cz])=>eng)
+]);
+
+const $ = s => document.querySelector(s);
+const shuffle = a => a.sort(()=>Math.random()-0.5);
+const normalize = s => (s||'').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().replace(/[()]/g,'');
+let S = { cat: 'All (everything)', deck: [], i:0, flip:false, dir:'eng2cz', write:false, sub:null, dualSkills:false, mixed:{} };
+
+function pairsFromDATA(DATA){
+  const all=[];
+  for(const [k,v] of Object.entries(DATA)){
+    if(k==='All (everything)') continue;
+    if(Array.isArray(v)) all.push(...v);
+    else if(typeof v==='object') for(const kk of Object.keys(v)) all.push(...v[kk]);
+  }
+  const seen=new Set(), out=[];
+  for(const [eng,cz] of all){ if(!seen.has(eng)){ seen.add(eng); out.push([eng,cz]); } }
+  return out;
+}
+function buildDeck(cat, sub=null){
+  if(cat==='All (everything)') return pairsFromDATA(DATA).map(([eng,cz])=>({eng,cz,id:`ALL|${eng}`}));
+  if(cat==='Skills (by Class)' && sub){ return (DATA['Skills (by Class)'][sub]||[]).map(([eng,cz])=>({eng,cz,id:`${cat}|${sub}|${eng}`})); }
+  if(cat==='Skills (by Mastery)' && sub){ return (DATA['Skills (by Mastery)'][sub]||[]).map(([eng,cz])=>({eng,cz,id:`${cat}|${sub}|${eng}`})); }
+  if(Array.isArray(DATA[cat])) return DATA[cat].map(([eng,cz])=>({eng,cz,id:`${cat}|${eng}`}));
+  return [];
+}
+function isSkillCard(c){
+  if(!c) return false;
+  if(S.cat==='Skills (by Class)' || S.cat==='Skills (by Mastery)') return true;
+  if(S.cat==='All (everything)') return SKILL_EN_SET.has(c.eng);
+  return false;
+}
+function cur(){ return S.deck[S.i]; }
+
+function setSubVisibility(show, labelText='', options=[]){
+  const row = document.getElementById('subRow');
+  const label = document.getElementById('subLabel');
+  const sel = document.getElementById('subSelect');
+  if(show){
+    row.classList.remove('hidden'); label.classList.remove('hidden'); sel.classList.remove('hidden');
+    label.textContent = labelText;
+    sel.innerHTML = options.map(x=>`<option value="${x}">${x}</option>`).join('');
+    S.sub = options[0]||null;
+    sel.value = S.sub;
+    sel.onchange = ()=>{ S.sub = sel.value; S.deck = shuffle(buildDeck(S.cat, S.sub)); S.i=0; S.flip=false; render(); };
+  } else {
+    row.classList.add('hidden'); label.classList.add('hidden'); sel.classList.add('hidden');
+    S.sub = null;
+  }
+}
+
+function onCategoryChange(){
+  const catSel = $('#category');
+  S.cat = catSel.value;
+  if(S.cat==='Skills (by Class)'){
+    setSubVisibility(true, 'Třída:', Object.keys(DATA['Skills (by Class)']));
+    S.deck = shuffle(buildDeck(S.cat, S.sub));
+  } else if(S.cat==='Skills (by Mastery)'){
+    setSubVisibility(true, 'Mistrovství:', Object.keys(DATA['Skills (by Mastery)']));
+    S.deck = shuffle(buildDeck(S.cat, S.sub));
+  } else {
+    setSubVisibility(false);
+    S.deck = shuffle(buildDeck(S.cat));
+  }
+  S.i=0; S.flip=false; render();
+}
+
+function render(){
+  const c=cur(), bar=$('#bar'), cnt=$('#counter'), catName=$('#catName');
+  if(!c){ $('#term').textContent='Žádné karty'; $('#sub').textContent='Změň kategorii'; $('#hint').textContent=''; bar.style.width='0%'; cnt.textContent='0/0'; catName.textContent=S.cat; return; }
+  const cardDir = S.dir==='mixed' ? (S.mixed[c.id] ||= (Math.random()<0.5?'eng2cz':'cz2eng')) : S.dir;
+  let front, back;
+  if(S.dualSkills && isSkillCard(c)){
+    front = `${c.eng} (${c.cz})`;
+    back  = cardDir==='eng2cz' ? c.cz : c.eng;
+  } else {
+    front = cardDir==='cz2eng'?c.cz:c.eng;
+    back  = cardDir==='cz2eng'?c.eng:c.cz;
+  }
+  $('#term').textContent = S.flip? back : front;
+  $('#sub').textContent  = S.flip? 'Klepni znovu pro skrytí' : 'Klepni pro otočení';
+  $('#hint').textContent = S.flip? `${c.eng} ↔ ${c.cz}` : '';
+  bar.style.width = ((S.i+1)/S.deck.length*100)+'%';
+  cnt.textContent = `${S.i+1}/${S.deck.length}`;
+  catName.textContent = S.cat + (S.sub? ' • '+S.sub : '');
+  $('#writeBox').style.display = S.write ? 'flex':'none';
+  if(S.write){ const ans=$('#answer'); ans.value=''; ans.placeholder = cardDir==='eng2cz' ? 'Napiš česky…' : 'Napiš anglicky…'; ans.focus(); }
+}
+
+function next(){ if(S.i < S.deck.length-1){ S.i++; S.flip=false; render(); } }
+function prev(){ if(S.i > 0){ S.i--; S.flip=false; render(); } }
+function checkAnswer(){
+  const c = cur(); if(!c) return;
+  const cardDir = S.dir==='mixed' ? (S.mixed[c.id] ||= (Math.random()<0.5?'eng2cz':'cz2eng')) : S.dir;
+  const user = normalize($('#answer').value);
+  const exp  = normalize(cardDir==='eng2cz' ? c.cz : c.eng);
+  if(!user){ alert('Napiš prosím odpověď.'); return; }
+  if(user === exp){ $('#hint').textContent='✅ Správně'; setTimeout(next,250); }
+  else { $('#hint').textContent='❌ Správně: ' + (cardDir==='eng2cz'?c.cz:c.eng); }
+}
+
+function boot(){
+  const catSel = $('#category');
+  const catKeys = ['All (everything)','Classes','Masteries','Skills (by Class)','Skills (by Mastery)','Basic Items','Attributes','Life / Mana / Resists','Damage & Offense','Defense','Common Item Phrases','Crafting — Runes','Crafting — Glyphs','Crafting — Mechanics'];
+  catSel.innerHTML = catKeys.map(c=>`<option value="${c}">${c}</option>`).join('');
+  catSel.value = 'All (everything)';
+  catSel.onchange = onCategoryChange;
+
+  const dir = $('#direction'); dir.value='eng2cz'; dir.onchange=()=>{ S.dir=dir.value; render(); };
+  document.getElementById('writeToggle').onchange = e => { S.write=e.target.checked; render(); };
+  document.getElementById('dualSkills').onchange = e => { S.dualSkills=e.target.checked; render(); };
+
+  document.getElementById('shuffle').onclick = ()=>{ S.deck = shuffle(S.deck); S.i=0; S.flip=false; render(); };
+  document.getElementById('card').onclick = ()=>{ if(!S.write){ S.flip=!S.flip; render(); } };
+  document.getElementById('card').addEventListener('keydown',e=>{
+    if(e.code==='Space'){ e.preventDefault(); if(!S.write){ S.flip=!S.flip; render(); } }
+    if(e.key==='ArrowRight'){ next(); }
+    if(e.key==='ArrowLeft'){ prev(); }
+  });
+  document.getElementById('prev').onclick = prev; document.getElementById('next').onclick = next;
+  document.getElementById('check').onclick = checkAnswer; document.getElementById('markOk').onclick = ()=>{ document.getElementById('hint').textContent='✅'; setTimeout(next,200); }; document.getElementById('markBad').onclick = ()=>{ document.getElementById('hint').textContent='↺ Zkus to znovu'; };
+
+  S.deck = shuffle(buildDeck('All (everything)'));
+  render();
+
+  if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js').catch(()=>{}); }
+}
+document.addEventListener('DOMContentLoaded', boot);
+</script>
+</body>
+</html>
